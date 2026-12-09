@@ -3,7 +3,7 @@ Contributors: breadfish
 Tags: download, file manager, security
 Requires at least: 6.8
 Tested up to: 7.1.1
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -79,6 +79,10 @@ Currently, the plugin is designed for single-site installations.
 
 == Changelog ==
 
+= 1.0.4 =
+* [ Security Fix ] Fix an issue where directory-specific authentication settings could be bypassed by writing the file path in a different but equivalent form
+* [ Security Fix ] Fix an issue where passing the simple authentication password of one directory also gave access to other directories with a different password in the same session
+
 = 1.0.3 =
 * [ Spec Change ] Move the secure directory to a hidden (dot-prefixed) directory so that direct access is blocked on most Nginx servers, and migrate existing directories automatically (reported by Farid Muslimov (torr3s))
 * [ Spec Change ] Check whether direct access to the secure directory is actually blocked and show a warning with an Nginx configuration example if it is not
@@ -103,6 +107,9 @@ Currently, the plugin is designed for single-site installations.
 * i18n support for Japanese and English
 
 == Upgrade Notice ==
+
+= 1.0.4 =
+Security fix for directory-specific authentication settings. Recommended update for all users. Visitors who have already entered a directory password may need to enter it again.
 
 = 1.0.3 =
 Improves protection on Nginx servers. The secure directory is automatically moved to a hidden directory. If you upload files via FTP, use the new directory shown in the admin notice.
