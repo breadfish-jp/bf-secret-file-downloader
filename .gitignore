@@ -19,8 +19,9 @@ build/
 *.swo
 *~
 
-# Claude AI assistant files
-.claude/
+# Claude AI assistant files（プロジェクトのスキルだけはリポジトリに入れる）
+.claude/*
+!.claude/skills/
 
 # OS generated files
 .DS_Store
