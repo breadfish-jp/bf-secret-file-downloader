@@ -55,6 +55,46 @@ class SecurityHelper {
     }
 
     /**
+     * Get the normalized path of a directory relative to the base directory
+     * ベースディレクトリを基準にした、正規化済みの相対パスを取得する
+     *
+     * The result is used as the key of the directory authentication settings.
+     * Because it is built from the resolved path, every spelling of the same
+     * directory ("./sub", "sub/.", "/sub", etc.) gives the same key.
+     * 戻り値はディレクトリ認証設定のキーとして使う。解決済みのパスから作るため、
+     * 同じディレクトリを指す書き方（"./sub"、"sub/."、"/sub" など）はすべて同じキーになる。
+     *
+     * @param string $base_directory base directory / ベースディレクトリ
+     * @param string $path the directory path / 対象ディレクトリのパス
+     * @return string|false the relative path ('' for the base directory), or false if it is outside the base directory / 相対パス（ベースディレクトリ自身は ''）。ベースディレクトリの外なら false
+     */
+    public static function get_relative_directory( $base_directory, $path ) {
+        $real_base = realpath( $base_directory );
+        $real_path = realpath( $path );
+
+        if ( $real_base === false || $real_path === false ) {
+            return false;
+        }
+
+        if ( $real_path === $real_base ) {
+            return '';
+        }
+
+        // Compare with a trailing separator so that a sibling such as "base-x" is not treated as inside "base"
+        // "base-x" のような隣のディレクトリを内側と判定しないよう、区切り文字を付けて比べる
+        $base_prefix = rtrim( $real_base, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR;
+        if ( strpos( $real_path, $base_prefix ) !== 0 ) {
+            return false;
+        }
+
+        $relative = substr( $real_path, strlen( $base_prefix ) );
+
+        // Use "/" as the separator, the same as the keys saved from the admin screen
+        // 管理画面で保存するキーと同じく、区切り文字は "/" にそろえる
+        return str_replace( DIRECTORY_SEPARATOR, '/', $relative );
+    }
+
+    /**
      * Check if directory access is allowed
      *
      * @param string $path the path to check

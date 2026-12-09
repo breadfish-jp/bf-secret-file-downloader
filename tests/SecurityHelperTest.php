@@ -49,6 +49,82 @@ class SecurityHelperTest extends TestCase {
     }
 
     /**
+     * 一時ディレクトリを削除する
+     *
+     * @param string $dir 削除するディレクトリ
+     */
+    private function remove_directory( $dir ) {
+        if ( ! is_dir( $dir ) ) {
+            return;
+        }
+        foreach ( scandir( $dir ) as $item ) {
+            if ( $item === '.' || $item === '..' ) {
+                continue;
+            }
+            $path = $dir . '/' . $item;
+            is_dir( $path ) ? $this->remove_directory( $path ) : unlink( $path );
+        }
+        rmdir( $dir );
+    }
+
+    /**
+     * get_relative_directory はベースディレクトリからの相対パスを正規化して返す
+     */
+    public function test_get_relative_directory() {
+        $temp_base = sys_get_temp_dir() . '/bf_test_' . uniqid();
+        mkdir( $temp_base . '/sub/deep', 0755, true );
+        mkdir( $temp_base . '-sibling', 0755, true );
+
+        try {
+            $this->assertSame( '', SecurityHelper::get_relative_directory( $temp_base, $temp_base ) );
+            $this->assertSame( 'sub', SecurityHelper::get_relative_directory( $temp_base, $temp_base . '/sub' ) );
+            $this->assertSame( 'sub/deep', SecurityHelper::get_relative_directory( $temp_base, $temp_base . '/sub/./deep' ) );
+
+            // ベースディレクトリの外は false
+            $this->assertFalse( SecurityHelper::get_relative_directory( $temp_base, dirname( $temp_base ) ) );
+            // 名前の先頭が同じだけの隣のディレクトリも外として扱う
+            $this->assertFalse( SecurityHelper::get_relative_directory( $temp_base, $temp_base . '-sibling' ) );
+            // 存在しないパスは false
+            $this->assertFalse( SecurityHelper::get_relative_directory( $temp_base, $temp_base . '/missing' ) );
+        } finally {
+            $this->remove_directory( $temp_base );
+            $this->remove_directory( $temp_base . '-sibling' );
+        }
+    }
+
+    /**
+     * 同じファイルを指すパスは、書き方が違っても同じディレクトリ名になる
+     * （ディレクトリ認証設定を書き方の違いで避けられないことの確認）
+     */
+    public function test_relative_directory_is_same_for_equivalent_path_spellings() {
+        $temp_base = sys_get_temp_dir() . '/bf_test_' . uniqid();
+        mkdir( $temp_base . '/admin-only', 0755, true );
+        file_put_contents( $temp_base . '/admin-only/file.pdf', 'x' );
+
+        try {
+            $spellings = array(
+                'admin-only/file.pdf',
+                './admin-only/file.pdf',
+                'admin-only/./file.pdf',
+                '/admin-only/file.pdf',
+                'admin-only/././file.pdf',
+            );
+
+            foreach ( $spellings as $spelling ) {
+                $full_path = SecurityHelper::build_safe_path( $temp_base, $spelling );
+                $this->assertTrue( is_file( $full_path ), "{$spelling} はファイルに解決されるはず" );
+                $this->assertSame(
+                    'admin-only',
+                    SecurityHelper::get_relative_directory( $temp_base, dirname( $full_path ) ),
+                    "{$spelling} のディレクトリ名は admin-only になるはず"
+                );
+            }
+        } finally {
+            $this->remove_directory( $temp_base );
+        }
+    }
+
+    /**
      * Test is_allowed_directory method
      */
     public function test_is_allowed_directory() {

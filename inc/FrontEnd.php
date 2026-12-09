@@ -107,6 +107,17 @@ class FrontEnd {
             wp_die( esc_html( __('You do not have permission to read this file.', 'bf-secret-file-downloader' ) ), 403 );
         }
 
+        // Get the directory of the file from the resolved path, not from the requested string.
+        // Every spelling of the same directory ("./sub/file", "sub/./file", "/sub/file", etc.)
+        // must use the same directory authentication settings.
+        // ファイルのディレクトリ名は、リクエストの文字列ではなく解決済みのパスから作る。
+        // 同じディレクトリを指す書き方（"./sub/file"、"sub/./file"、"/sub/file" など）は、
+        // すべて同じディレクトリ認証設定で判定しなければならない。
+        $directory_path = SecurityHelper::get_relative_directory( $base_directory, dirname( $full_path ) );
+        if ( $directory_path === false ) {
+            wp_die( esc_html( __('Access to this file is not allowed.', 'bf-secret-file-downloader' ) ), 403 );
+        }
+
         // Start the PHP session only at this point, right before authentication
         // is evaluated. This keeps the session file lock scope as small as
         // possible so that unrelated concurrent requests (admin, REST, etc.)
@@ -121,10 +132,10 @@ class FrontEnd {
 
         // Check authentication
         // 認証チェック
-        $auth_result = $this->check_authentication();
+        $auth_result = $this->check_authentication( $directory_path );
 
         if ( ! $auth_result ) {
-            $this->show_authentication_form();
+            $this->show_authentication_form( $directory_path );
             exit;
         }
 
@@ -239,32 +250,22 @@ class FrontEnd {
         /**
      * Check authentication
      *
+     * @param string $directory_path the normalized directory path relative to the base directory (from SecurityHelper::get_relative_directory()) / ベースディレクトリからの正規化済みの相対パス（SecurityHelper::get_relative_directory() の戻り値）
      * @return bool true if authentication is successful
      */
-    private function check_authentication() {
+    private function check_authentication( $directory_path ) {
 
         // Nonce verification (for POST requests)
         if ( isset( $_SERVER['REQUEST_METHOD'] ) && $_SERVER['REQUEST_METHOD'] === 'POST' && ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), 'bf_sfd_auth' ) ) {
             return false;
         }
 
-        // Get the directory path from the current file path
-        $file_path = wp_unslash( $_GET['bf_sfd_path'] ?? '' );
-        // Basic sanitization of the path (remove null bytes and control characters)
-        $file_path = preg_replace( '/[\x00-\x1F\x7F]/', '', $file_path );
-        $file_path = wp_strip_all_tags( $file_path );
-        $directory_path = dirname( $file_path );
-        if ( $directory_path === '.' ) {
-            $directory_path = '';
-        }
-
-
         // Check directory-specific authentication settings
         $directory_auth = $this->get_directory_auth( $directory_path );
 
         if ( $directory_auth !== false ) {
             // Directory-specific authentication settings take precedence
-            $result = $this->check_directory_auth( $directory_auth );
+            $result = $this->check_directory_auth( $directory_auth, $directory_path );
             return $result;
         }
 
@@ -330,10 +331,11 @@ class FrontEnd {
     /**
      * Check directory-specific authentication settings
      *
-     * @param array $directory_auth the directory authentication settings
+     * @param array  $directory_auth the directory authentication settings
+     * @param string $directory_path the normalized directory path relative to the base directory / ベースディレクトリからの正規化済みの相対パス
      * @return bool true if authentication is successful
      */
-    private function check_directory_auth( $directory_auth ) {
+    private function check_directory_auth( $directory_auth, $directory_path ) {
         $auth_methods = $directory_auth['auth_methods'] ?? array();
         $allowed_roles = $directory_auth['allowed_roles'] ?? array();
         $simple_auth_password = $directory_auth['simple_auth_password'] ?? '';
@@ -354,7 +356,7 @@ class FrontEnd {
 
         // Check simple authentication
         if ( in_array( 'simple_auth', $auth_methods ) ) {
-            if ( $this->check_simple_auth_for_directory( $simple_auth_password ) ) {
+            if ( $this->check_simple_auth_for_directory( $simple_auth_password, $directory_path ) ) {
                 return true;
             }
         }
@@ -390,28 +392,47 @@ class FrontEnd {
     /**
      * Check directory-specific simple authentication
      *
+     * The result is recorded per directory, so passing the password of one directory
+     * does not give access to another directory with a different password.
+     * 認証結果はディレクトリごとに記録する。あるディレクトリのパスワードを通しても、
+     * パスワードの異なる別のディレクトリには入れない。
+     *
      * @param string $directory_password the directory simple authentication password
+     * @param string $directory_path the normalized directory path relative to the base directory / ベースディレクトリからの正規化済みの相対パス
      * @return bool true if simple authentication is successful
      */
-    private function check_simple_auth_for_directory( $directory_password ) {
-        // Check if simple authentication is verified from the session
-        if ( isset( $_SESSION['bf_directory_simple_auth_verified'] ) && $_SESSION['bf_directory_simple_auth_verified'] === true ) {
-            // Check if the session has timed out
-            if ( $this->is_session_timeout() ) {
-                $this->clear_auth_sessions();
-                return false;
+    private function check_simple_auth_for_directory( $directory_password, $directory_path ) {
+        // Directories verified in this session: array( directory path => authentication time ).
+        // A value in the old format (a single true for every directory) is discarded.
+        // このセッションで認証済みのディレクトリ: array( ディレクトリの相対パス => 認証した時刻 )。
+        // 旧形式の値（全ディレクトリ共通の true）は捨てる。
+        $verified_directories = $_SESSION['bf_directory_simple_auth_verified'] ?? array();
+        if ( ! is_array( $verified_directories ) ) {
+            $verified_directories = array();
+        }
+
+        // Check if this directory is verified in the session
+        // このディレクトリが認証済みかをセッションで確かめる
+        if ( isset( $verified_directories[ $directory_path ] ) ) {
+            if ( ! $this->is_session_timeout( intval( $verified_directories[ $directory_path ] ) ) ) {
+                return true;
             }
-            return true;
+
+            // Timed out: discard only the record of this directory
+            // 期限切れ: このディレクトリの記録だけを消す
+            unset( $verified_directories[ $directory_path ] );
+            $_SESSION['bf_directory_simple_auth_verified'] = $verified_directories;
         }
 
         // If a simple authentication password is sent via POST
         if ( isset( $_POST['simple_auth_password'] ) ) {
             $submitted_password = sanitize_text_field( wp_unslash( $_POST['simple_auth_password'] ) );
 
-            if ( ! empty( $directory_password ) && $submitted_password === $directory_password ) {
-                // Save authentication information to the session
-                $_SESSION['bf_directory_simple_auth_verified'] = true;
-                $_SESSION['bf_auth_timestamp'] = time();
+            if ( ! empty( $directory_password ) && hash_equals( (string) $directory_password, $submitted_password ) ) {
+                // Save authentication information for this directory only
+                // このディレクトリの認証情報だけをセッションに保存する
+                $verified_directories[ $directory_path ] = time();
+                $_SESSION['bf_directory_simple_auth_verified'] = $verified_directories;
                 return true;
             }
         }
@@ -524,8 +545,10 @@ class FrontEnd {
 
     /**
      * Show the authentication form
+     *
+     * @param string $directory_path the normalized directory path relative to the base directory / ベースディレクトリからの正規化済みの相対パス
      */
-    private function show_authentication_form() {
+    private function show_authentication_form( $directory_path ) {
         // Build the current URL safely (be careful not to remove slashes from REQUEST_URI)
         $https = isset( $_SERVER['HTTPS'] ) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
         $host = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
@@ -535,17 +558,6 @@ class FrontEnd {
         $request_uri = preg_replace( '/[\x00-\x1F\x7F]/', '', $request_uri );
         $request_uri = wp_strip_all_tags( $request_uri );
         $current_url = $https . '://' . $host . $request_uri;
-
-        // Get the directory path from the current file path
-        $file_path = wp_unslash( $_GET['bf_sfd_path'] ?? '' );
-
-        // Basic sanitization of the path (remove null bytes and control characters)
-        $file_path = preg_replace( '/[\x00-\x1F\x7F]/', '', $file_path );
-        $file_path = wp_strip_all_tags( $file_path );
-        $directory_path = dirname( $file_path );
-        if ( $directory_path === '.' ) {
-            $directory_path = '';
-        }
 
         // Get the directory-specific authentication settings
         $directory_auth = $this->get_directory_auth( $directory_path );
@@ -569,21 +581,24 @@ class FrontEnd {
     /**
      * Check if the session has timed out
      *
+     * @param int|null $auth_timestamp the authentication time to check. If null, $_SESSION['bf_auth_timestamp'] is used / 確かめる認証時刻。null なら $_SESSION['bf_auth_timestamp'] を使う
      * @return bool true if the session has timed out
      */
-    private function is_session_timeout() {
+    private function is_session_timeout( $auth_timestamp = null ) {
         // Get the timeout setting (in seconds)
         $timeout_minutes = get_option( 'bf_sfd_auth_timeout', 30 );
         $timeout_seconds = $timeout_minutes * 60;
 
-        // Check if the authentication timestamp is recorded in the session
-        if ( ! isset( $_SESSION['bf_auth_timestamp'] ) ) {
-            return true;
+        if ( $auth_timestamp === null ) {
+            // Check if the authentication timestamp is recorded in the session
+            if ( ! isset( $_SESSION['bf_auth_timestamp'] ) ) {
+                return true;
+            }
+            $auth_timestamp = intval( $_SESSION['bf_auth_timestamp'] );
         }
 
         // Check if the settings have been changed (forced re-authentication when the administrator changes the settings)
         $settings_changed_time = get_option( 'bf_sfd_auth_settings_changed', 0 );
-        $auth_timestamp = intval( $_SESSION['bf_auth_timestamp'] );
         if ( $settings_changed_time > 0 && $settings_changed_time > $auth_timestamp ) {
             return true;
         }
