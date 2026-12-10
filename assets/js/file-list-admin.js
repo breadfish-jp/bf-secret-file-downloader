@@ -1243,7 +1243,7 @@ function updatePreviewFrame(url) {
       var currentPath = $('#current-path').val();
 
       // Disable button
-      $('#bf-remove-auth').prop('disabled', true).text(strings.deleting || 'Deleting...');
+      $('#bf-remove-auth').prop('disabled', true).find('.bf-button-label').text(strings.deleting || 'Deleting...');
 
       $.ajax({
           url: ajaxurl,
@@ -1267,7 +1267,7 @@ function updatePreviewFrame(url) {
               alert(strings.communicationErrorOccurred || 'Communication error occurred.');
           },
           complete: function() {
-              $('#bf-remove-auth').prop('disabled', false).text(strings.deleteAuthSettings || 'Delete authentication settings');
+              $('#bf-remove-auth').prop('disabled', false).find('.bf-button-label').text(strings.deleteAuthSettings || 'Delete authentication settings');
           }
       });
   }
@@ -1304,7 +1304,7 @@ function updatePreviewFrame(url) {
     }
 
     // Disable button
-    $('#bf-save-auth').prop('disabled', true).text((strings && strings.saving) || 'Saving...');
+    $('#bf-save-auth').prop('disabled', true).find('.bf-button-label').text((strings && strings.saving) || 'Saving...');
 
     $.ajax({
         url: ajaxurl,
@@ -1336,7 +1336,7 @@ function updatePreviewFrame(url) {
             alert((strings && strings.communicationErrorOccurred) || 'Communication error occurred.');
         },
         complete: function() {
-            $('#bf-save-auth').prop('disabled', false).text((strings && strings.save) || 'Save');
+            $('#bf-save-auth').prop('disabled', false).find('.bf-button-label').text((strings && strings.save) || 'Save');
         }
     });
   }
