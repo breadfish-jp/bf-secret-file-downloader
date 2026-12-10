@@ -192,6 +192,12 @@
     gap: 5px;
 }
 
+/* WordPress 本体の .wp-core-ui .button .dashicons（line-height: 1.9）はアイコンを文字と同じ行に並べる前提で、
+   flex で中央にそろえるこのボタンではアイコンが下にずれる。本体の指定に勝つよう .wp-core-ui から書く */
+.wp-core-ui .bf-action-buttons .button .dashicons {
+    line-height: 1;
+}
+
 /* Create Directory Form */
 .bf-create-directory-form {
     background: #f9f9f9;
@@ -683,7 +689,8 @@
     line-height: 1;
 }
 
-.bf-url-input-group button .dashicons {
+/* 本体の .wp-core-ui .button .dashicons（line-height: 1.9）に勝つよう .wp-core-ui から書く */
+.wp-core-ui .bf-url-input-group .button .dashicons {
     vertical-align: middle;
     line-height: 1;
     font-size: 16px;
@@ -877,7 +884,7 @@
         line-height: 1;
     }
 
-    .bf-url-input-group button .dashicons {
+    .wp-core-ui .bf-url-input-group .button .dashicons {
         vertical-align: middle;
         line-height: 1;
         font-size: 16px;
