@@ -2,8 +2,8 @@
 Contributors: breadfish
 Tags: download, file manager, security
 Requires at least: 6.8
-Tested up to: 7.1.1
-Stable tag: 1.0.4
+Tested up to: 7.2
+Stable tag: 1.0.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -79,9 +79,14 @@ Currently, the plugin is designed for single-site installations.
 
 == Changelog ==
 
+= 1.0.5 =
+* [ Bug Fix ] Fix the icons in the "Create directory", "Select files" and "Copy" buttons on the file list page being shifted up or down from the button text
+* [ Bug Fix ] Fix the icon in the "Delete directory-specific settings" button being shifted up on screens 782px wide or narrower
+* [ Bug Fix ] Fix the icons in the "Save" and "Delete authentication settings" buttons of the authentication settings dialog disappearing after the button is clicked
+
 = 1.0.4 =
-* [ Security Fix ] Fix an issue where directory-specific authentication settings could be bypassed by writing the file path in a different but equivalent form
-* [ Security Fix ] Fix an issue where passing the simple authentication password of one directory also gave access to other directories with a different password in the same session
+* [ Security Fix ] Fix an issue where directory-specific authentication settings could be bypassed by writing the file path in a different but equivalent form (reported by Devin McLaughlin, MeasuredSignal, LLC)
+* [ Security Fix ] Fix an issue where passing the simple authentication password of one directory also gave access to other directories with a different password in the same session (reported by Devin McLaughlin, MeasuredSignal, LLC)
 
 = 1.0.3 =
 * [ Spec Change ] Move the secure directory to a hidden (dot-prefixed) directory so that direct access is blocked on most Nginx servers, and migrate existing directories automatically (reported by Farid Muslimov (torr3s))
@@ -107,6 +112,9 @@ Currently, the plugin is designed for single-site installations.
 * i18n support for Japanese and English
 
 == Upgrade Notice ==
+
+= 1.0.5 =
+Fixes the position of button icons on the file list page.
 
 = 1.0.4 =
 Security fix for directory-specific authentication settings. Recommended update for all users. Visitors who have already entered a directory password may need to enter it again.

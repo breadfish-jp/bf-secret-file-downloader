@@ -422,13 +422,13 @@ if ( ! isset( $current_user_can_manage_auth ) ) {
             <div class="bf-action-buttons-left">
                 <button type="button" id="bf-remove-auth" class="button button-secondary bf-danger-button" style="display: none;">
                     <span class="dashicons dashicons-trash"></span>
-                    <?php esc_html_e('Delete authentication settings', 'bf-secret-file-downloader' ); ?>
+                    <span class="bf-button-label"><?php esc_html_e('Delete authentication settings', 'bf-secret-file-downloader' ); ?></span>
                 </button>
             </div>
             <div class="bf-action-buttons-right">
                 <button type="button" id="bf-save-auth" class="button button-primary">
                     <span class="dashicons dashicons-yes"></span>
-                    <?php esc_html_e('Save', 'bf-secret-file-downloader' ); ?>
+                    <span class="bf-button-label"><?php esc_html_e('Save', 'bf-secret-file-downloader' ); ?></span>
                 </button>
                 <button type="button" id="bf-cancel-auth" class="button">
                     <?php esc_html_e('Cancel', 'bf-secret-file-downloader' ); ?>

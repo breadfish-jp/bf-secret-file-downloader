@@ -1,6 +1,6 @@
 {
   "name": "bf-secret-file-downloader",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "BASIC認証もしくは非公開エリアに置かれたディレクトリに配置されたファイルを管理するWordPressプラグイン",
   "scripts": {
     "build": "wp-scripts build",
@@ -19,7 +19,7 @@
     "phpunit:env": "wp-env run tests-cli --env-cwd=wp-content/plugins/bf-secret-file-downloader ./vendor/bin/phpunit",
     "phpunit:watch": "wp-env run tests-cli --env-cwd=wp-content/plugins/bf-secret-file-downloader ./vendor/bin/phpunit --watch",
     "release": "node scripts/create-release.js",
-    "makepot": "php -d memory_limit=512M /usr/local/bin/wp i18n make-pot . languages/bf-secret-file-downloader.pot --domain=bf-secret-file-downloader",
+    "makepot": "php -d memory_limit=512M /usr/local/bin/wp i18n make-pot . languages/bf-secret-file-downloader.pot --domain=bf-secret-file-downloader --exclude=dist",
     "update-po": "msgmerge --update --no-fuzzy-matching --backup=off languages/bf-secret-file-downloader-ja.po languages/bf-secret-file-downloader.pot",
     "compile-mo": "msgfmt languages/bf-secret-file-downloader-ja.po -o languages/bf-secret-file-downloader-ja.mo",
     "i18n:prepare": "npm run makepot && npm run update-po",
