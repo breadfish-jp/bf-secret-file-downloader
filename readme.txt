@@ -2,7 +2,7 @@
 Contributors: breadfish
 Tags: download, file manager, security
 Requires at least: 6.8
-Tested up to: 7.1.1
+Tested up to: 7.2
 Stable tag: 1.0.5
 Requires PHP: 7.4
 License: GPLv2 or later
@@ -81,6 +81,8 @@ Currently, the plugin is designed for single-site installations.
 
 = 1.0.5 =
 * [ Bug Fix ] Fix the icons in the "Create directory", "Select files" and "Copy" buttons on the file list page being shifted up or down from the button text
+* [ Bug Fix ] Fix the icon in the "Delete directory-specific settings" button being shifted up on screens 782px wide or narrower
+* [ Bug Fix ] Fix the icons in the "Save" and "Delete authentication settings" buttons of the authentication settings dialog disappearing after the button is clicked
 
 = 1.0.4 =
 * [ Security Fix ] Fix an issue where directory-specific authentication settings could be bypassed by writing the file path in a different but equivalent form (reported by Devin McLaughlin, MeasuredSignal, LLC)
