@@ -729,6 +729,14 @@
     margin-top: 10px;
 }
 
+/* 本体は 782px 以下でボタンの行の高さを 38px にするが、button-small のアイコンは line-height: 1.1（22px）のまま
+   上端にそろうため、アイコンが上にずれる。アイコンの行の高さもボタンに合わせる */
+@media screen and (max-width: 782px) {
+    .wp-core-ui .bf-auth-details .button.button-small .dashicons {
+        line-height: 1.9;
+    }
+}
+
 .bf-auth-details .auth-details-list {
     margin-top: 10px;
 }
